@@ -8,6 +8,8 @@ type Task = {
   description: string;
 };
 
+type Tasks = Array<Task>;
+
 type DatabaseNames = Record<string, string>;
 
 const databaseNames: DatabaseNames = {
@@ -16,7 +18,7 @@ const databaseNames: DatabaseNames = {
 
 export function TaskManager () {
   const [task, setTask] = useState<Task>({ id: '', title: '', description: '' });
-  const [fetchedTasks, setFetchedTasks] = useState<Array<Task>>([]);
+  const [fetchedTasks, setFetchedTasks] = useState<Tasks>([]);
 
   useEffect(() => {
     getTasks();
@@ -37,7 +39,8 @@ export function TaskManager () {
         }
 
       setTask({ id: '', title: '', description: '' });
-    } catch (error: unknown) {
+    }
+    catch (error: unknown) {
       const castError = error as Error;
       console.log(`Create Task Error: ${castError.message}`);
     }
@@ -46,7 +49,7 @@ export function TaskManager () {
   const getTasks = async () => {
     try {
       const { data, error } = await supabase.from(databaseNames.tasks).select('*');
-      let fetchedTasks: Array<Task> = [];
+      let fetchedTasks: Tasks = [];
 
       if (error) {
         console.error(error.message);
@@ -66,9 +69,25 @@ export function TaskManager () {
       console.log(data);
       setFetchedTasks(fetchedTasks);
       return;
-    } catch (error: unknown) {
+    }
+    catch (error: unknown) {
       const castError = error as Error;
       console.log(`Get Tasks Error: ${castError.message}`);
+    }
+  };
+
+  const deleteTask = async (id: string) => {
+    try {
+      const { error } = await supabase.from(databaseNames.tasks).delete().match({ id });
+
+      if (error) {
+        console.error(error.message);
+        return;
+      }
+    }
+    catch (error: unknown) {
+      const castError = error as Error;
+      console.log(`Delete Task Error: ${castError.message}`);
     }
   };
 
@@ -95,6 +114,7 @@ export function TaskManager () {
               <div key={ task.id }>
                 <h3>{ task.title }</h3>
                 <p>{ task.description }</p>
+                <button onClick={ () => deleteTask(task.id) }>Delete</button>
               </div>
             ))
           }
