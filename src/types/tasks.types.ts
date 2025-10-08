@@ -4,6 +4,11 @@ export type Task = {
   description: string;
 };
 
+export type TaskWithoutId = {
+  title: string;
+  description: string;
+};
+
 export type Tasks = Array<Task>;
 
 type DatabaseName = 'tasks';
