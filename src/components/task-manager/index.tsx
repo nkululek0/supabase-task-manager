@@ -1,1 +1,1 @@
-export { TaskManager } from './Task-Manager';
+export { TaskManager } from './task-manager';
