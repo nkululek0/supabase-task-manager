@@ -2,15 +2,7 @@ import { useState, useEffect } from "react";
 
 import supabase from "../../lib/supabase-client";
 
-type Task = {
-  id: string;
-  title: string;
-  description: string;
-};
-
-type Tasks = Array<Task>;
-
-type DatabaseNames = Record<string, string>;
+import type { Task, Tasks, DatabaseNames } from "./type";
 
 const databaseNames: DatabaseNames = {
   tasks: 'tasks',
