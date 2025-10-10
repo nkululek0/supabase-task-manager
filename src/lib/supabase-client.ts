@@ -5,7 +5,7 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_API_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-import type { Tasks, TaskWithoutId, DatabaseNames } from '../types/tasks.types';
+import type { Task, Tasks, TaskWithoutId, FetchedTasksMutations, DatabaseNames } from '../types/tasks.types';
 
 const databaseNames: DatabaseNames = {
   tasks: 'tasks',
@@ -66,5 +66,50 @@ export const updateTask = async (description: string,  id: string) => {
     return;
   }
 };
+
+type ChannelEventType = 'INSERT' | 'UPDATE' | 'DELETE';
+type ChannelEventTypeRecord = Record<ChannelEventType, ChannelEventType>;
+
+const channelEventTypeRecord: ChannelEventTypeRecord = {
+  INSERT: 'INSERT',
+  UPDATE: 'UPDATE',
+  DELETE: 'DELETE',
+};
+
+export const allTasksMutationsChannel = (mutations: FetchedTasksMutations) => {
+  let channel = supabase.getChannels().filter(channel =>channel.subTopic == 'tasks-channel')[0];
+
+  if (channel === undefined) {
+    channel = supabase.channel('tasks-channel');
+    channel.on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'tasks',
+      },
+      (payload) => {
+        const eventType: ChannelEventType = payload.eventType;
+        const { INSERT, UPDATE, DELETE } = channelEventTypeRecord;
+        const oldTask: Task = payload.old as Task;
+        let newTask: Task = payload.new as Task;
+        newTask = { id: newTask.id, title: newTask.title, description: newTask.description };
+
+        if (eventType === INSERT)  mutations.setTasks(newTask);
+
+        else if (eventType === UPDATE) mutations.updateTasks(newTask, oldTask.id);
+
+        else if (eventType === DELETE) mutations.deleteTasks(oldTask.id);
+      }
+    )
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        console.log('Subscribed to tasks channel');
+      }
+    });
+  }
+
+  return channel;
+}
 
 export default supabase;

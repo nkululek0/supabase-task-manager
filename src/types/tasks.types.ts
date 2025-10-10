@@ -11,6 +11,12 @@ export type TaskWithoutId = {
 
 export type Tasks = Array<Task>;
 
+export type FetchedTasksMutations = {
+  setTasks: (newTask: Task) => void;
+  updateTasks: (newTask: TaskWithoutId, id: string) => void;
+  deleteTasks: (id: string) => void;
+};
+
 type DatabaseName = 'tasks';
 
 export type DatabaseNames = Record<string, DatabaseName>;

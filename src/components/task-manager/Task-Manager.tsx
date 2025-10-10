@@ -1,23 +1,37 @@
 import { useState, useEffect } from "react";
 
-import { setTask, getTasks, updateTask, deleteTask } from "../../lib/supabase-client";
+import {
+  setTask,
+  getTasks,
+  updateTask,
+  deleteTask,
+  allTasksMutationsChannel
+} from "../../lib/supabase-client";
 
-import type { Task, TaskWithoutId, Tasks } from "../../types/tasks.types";
+import type { Task, TaskWithoutId, Tasks, FetchedTasksMutations } from "../../types/tasks.types";
 
 export function TaskManager () {
   const [newTask, setNewTask] = useState<Task>({ id: '', title: '', description: '' });
   const [fetchedTasks, setFetchedTasks] = useState<Tasks>([]);
   const [updatedTaskDescription, setUpdatedTaskDescription] = useState<string>('');
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const tasks: Tasks = await getTasks() as Tasks;
-
-      setFetchedTasks(tasks);
+  const fetchedTasksMutations: FetchedTasksMutations = {
+    setTasks(task: Task) {
+      setFetchedTasks((previousTasks) => [...previousTasks, task]);
+    },
+    updateTasks: (newTask: TaskWithoutId, id: string) => {
+      setFetchedTasks((previousTasks) =>
+        previousTasks.map((task) => {
+          if (task.id === id) {
+            return { ...task, ...newTask };
+          }
+          return task;
+        })
+      );
+    },
+    deleteTasks: (id: string) => {
+      setFetchedTasks((previousTasks) => previousTasks.filter((task) => task.id !== id));
     }
-
-    fetchData();
-  }, []);
+  };
 
   const handleSubmit = async (inputEvent: React.FormEvent) => {
     inputEvent.preventDefault();
@@ -31,6 +45,20 @@ export function TaskManager () {
 
     setNewTask({ id: '', title: '', description: '' });
   };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const tasks: Tasks = await getTasks() as Tasks;
+
+      setFetchedTasks(tasks);
+    };
+
+    fetchData();
+  }, []);
+
+  useEffect(() => {
+    allTasksMutationsChannel(fetchedTasksMutations);
+  }, []);
 
   return (
     <>
