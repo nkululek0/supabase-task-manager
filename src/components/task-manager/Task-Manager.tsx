@@ -54,9 +54,6 @@ export function TaskManager () {
     };
 
     fetchData();
-  }, []);
-
-  useEffect(() => {
     allTasksMutationsChannel(fetchedTasksMutations);
   }, []);
 
