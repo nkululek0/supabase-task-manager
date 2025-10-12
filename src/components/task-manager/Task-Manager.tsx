@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 
 import {
   setTask,
+  uploadImage,
   getTasks,
   updateTask,
   deleteTask,
@@ -11,7 +12,8 @@ import {
 import type { Task, TaskWithoutId, Tasks, FetchedTasksMutations } from "../../types/tasks.types";
 
 export function TaskManager () {
-  const [newTask, setNewTask] = useState<Task>({ id: '', title: '', description: '' });
+  const [newTask, setNewTask] = useState<Task>({ id: '', title: '', description: '', image_url: '' });
+  const [taskImage, setTaskImage] = useState<File | null>(null);
   const [fetchedTasks, setFetchedTasks] = useState<Tasks>([]);
   const [updatedTaskDescription, setUpdatedTaskDescription] = useState<string>('');
   const fetchedTasksMutations: FetchedTasksMutations = {
@@ -33,17 +35,32 @@ export function TaskManager () {
     }
   };
 
-  const handleSubmit = async (inputEvent: React.FormEvent) => {
-    inputEvent.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
 
-    const task: TaskWithoutId = {
-      title: newTask.title,
-      description: newTask.description
-    };
+    const imageUrl = await uploadImage(taskImage!);
 
-    await setTask(task);
+    if (imageUrl) {
+      newTask.image_url = imageUrl;
 
-    setNewTask({ id: '', title: '', description: '' });
+      const task: TaskWithoutId = {
+        title: newTask.title,
+        description: newTask.description,
+        image_url: newTask.image_url
+      };
+
+      await setTask(task);
+
+      setNewTask({ id: '', title: '', description: '', image_url: '' });
+    }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (file) {
+      setTaskImage(file);
+    }
   };
 
   useEffect(() => {
@@ -61,7 +78,7 @@ export function TaskManager () {
     <>
       <h1>Supabase Task Manager</h1>
         <section>
-          <form onSubmit={ (e) => handleSubmit(e) }>
+          <form onSubmit={ handleSubmit }>
             <div>
               <label htmlFor="title">Title</label>
               <input type="text" value={ newTask.title } onChange={(e) => setNewTask({...newTask, title: e.target.value })} />
@@ -70,6 +87,7 @@ export function TaskManager () {
               <label htmlFor="description">Description</label>
               <textarea value={ newTask.description } onChange={(e) => setNewTask({...newTask, description: e.target.value })} />
             </div>
+            <input type="file" accept="image/*" onChange={ handleFileChange } />
             <button type="submit">Add Task</button>
           </form>
         </section>

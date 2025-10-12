@@ -5,16 +5,27 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_API_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-import type { Task, Tasks, TaskWithoutId, FetchedTasksMutations, DatabaseNames } from '../types/tasks.types';
+import type {
+  Task,
+  Tasks,
+  TaskWithoutId,
+  FetchedTasksMutations,
+  DatabaseNames,
+  StorageBucketNames
+ } from '../types/tasks.types';
 
 const databaseNames: DatabaseNames = {
   tasks: 'tasks',
 };
 
+const storageBucketNames: StorageBucketNames = {
+  tasks: 'tasks'
+};
+
 export const setTask = async (task: TaskWithoutId) => {
   const { error } = await supabase
     .from(databaseNames.tasks)
-    .insert({ title: task.title, description: task.description })
+    .insert({ title: task.title, description: task.description, image_url: task.image_url })
     .single();
 
     if (error) {
@@ -23,7 +34,25 @@ export const setTask = async (task: TaskWithoutId) => {
     }
 };
 
-export const getTasks = async () => {
+export const uploadImage = async (image: File): Promise<string | undefined> => {
+  if (image) {
+    const imageName = `${ image.name }-${ Date.now() }`;
+    const { error } = await supabase.storage
+      .from(storageBucketNames.tasks)
+      .upload(`images/${ imageName }`, image);
+
+    if (error) {
+      console.log(`Upload Image Error: ${ error.message }`);
+      return;
+    }
+
+    const { data } = await supabase.storage.from(storageBucketNames.tasks).getPublicUrl(imageName);
+
+    return data.publicUrl;
+  }
+};
+
+export const getTasks = async (): Promise<Tasks | undefined> => {
   const { data, error } = await supabase.from(databaseNames.tasks).select('*');
   const tasks: Tasks = data as Tasks;
   let result: Tasks = [];
@@ -39,6 +68,7 @@ export const getTasks = async () => {
           id: task.id,
           title: task.title,
           description: task.description,
+          image_url: task.image_url
         };
       });
   }
@@ -93,7 +123,7 @@ export const allTasksMutationsChannel = (mutations: FetchedTasksMutations) => {
         const { INSERT, UPDATE, DELETE } = channelEventTypeRecord;
         const oldTask: Task = payload.old as Task;
         let newTask: Task = payload.new as Task;
-        newTask = { id: newTask.id, title: newTask.title, description: newTask.description };
+        newTask = { id: newTask.id, title: newTask.title, description: newTask.description, image_url: newTask.image_url };
 
         if (eventType === INSERT)  mutations.setTasks(newTask);
 
